@@ -1,0 +1,18 @@
+{
+  "settings": { "skyTop": "#1f2f2b", "skyHorizon": "#1f2f2b", "skyGround": "#1f2f2b" },
+  "objects": [
+    {
+      "id": "camera",
+      "name": "Camera",
+      "position": [0, 0, 5],
+      "camera": {}
+    },
+    {
+      "id": "tutorial",
+      "name": "Tutorial",
+      "scripts": [
+        { "file": "scripts/tutorial.js" }
+      ]
+    }
+  ]
+}

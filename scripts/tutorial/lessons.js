@@ -1,0 +1,205 @@
+// The lessons: what is said and shown on every page. Change the words as you like. After changing a board, let the test look at it (.claude/workshop).
+//
+// `short` is the whole lesson in one sentence. `drill` and `quiz` are the exercises that belong to it (see drills.js and quiz.js).
+// A page:
+//   rows     the board with its solution, '#' is a dark tile. The clues follow from the digits. Cells have names: a1 is top left, b1 is right of it.
+//   given    the cells that are filled in already ('a1 b1', or 'all')
+//   notes    the notes in the cells ({ a1: 12 } is 1 and 2), or 'clues': everything that the clues allow
+//   show     what lights up: lit (runs: 'a1>' is the one that goes right from a1, 'a1v' goes down), gold, area, strike, good and ghost ({ a1: 5 })
+//   do       what the player has to do: fill (these cells), cross ({ a1: 5 }), order (fill a run in any order), answer (press this digit),
+//            ways (strike out the impossible ones), or solve (the whole puzzle). `tip` helps, `done` is said afterwards.
+//   list     shows all ways to make a run: true, or 'why' to strike out the impossible ones
+//   picture  shows something else instead of a board (see pictures.js)
+
+const A = (text) => `<b class="across">${text}</b>`, D = (text) => `<b class="down">${text}</b>`, rule = (text) => `<div class="rule">${text}</div>`;
+const EIGHT = { rows: ['125'] }, CORNER = { rows: ['58##', '746#', '##35'], show: { lit: 'a1> a2> a1v b1v', area: 'a1 b1 a2 b2', gold: 'c2' } };
+const PAIR = { rows: ['1289'], notes: { a1: 12, b1: 12, c1: 1589, d1: 289 } }, ELEVEN = { rows: ['236'], notes: { a1: 27, b1: 37, c1: 67 } };
+
+export const PARTS = [
+  { name: 'The basics', line: 'All you need for easy puzzles' },
+  { name: 'From easy to medium', line: 'What medium puzzles ask for' },
+  { name: 'Hard ones', line: 'When a run needs a closer look' },
+];
+
+export const LESSONS = [
+  // ---------------------------------------------------------------- the basics
+  { id: 'rules', part: 0, name: 'The rules', line: 'Digits, clues and runs',
+    short: 'Digits add up to their clue, and no digit comes twice in a run.', pages: [
+    { rows: ['13', '79'], given: 'all', show: { lit: 'a1> a1v' },
+      text: `<p>A Kakuro is a crossword with digits. Every white cell gets a digit from 1 to 9. The numbers in the dark tiles are the clues.</p><p>The ${A(4)} is at the top right of its tile, so it counts across: 1 + 3. The ${D(8)} is at the bottom left, so it counts down: 1 + 7.</p>` },
+    { rows: ['73##', '9143', '##21'], given: 'all', show: { lit: 'd2v', gold: 'b1 d2' },
+      text: '<p>The cells that belong to one clue are called a <b>run</b>. No digit comes twice in a run. So a 4 in two cells is 1 + 3, and never 2 + 2.</p><p>In different runs the same digit is fine, like these two 3s.</p>' },
+    { rows: ['13', '29'], do: { solve: true }, text: '<p>Your turn. Click a cell and type a digit, or use the buttons below.</p>',
+      tip: 'The 4 can only be 1 + 3, and the 3 only 1 + 2. Which digit do both have?', done: 'That was a whole Kakuro. It has this one solution and no other, like every proper Kakuro.' },
+  ] },
+  { id: 'fixed', part: 0, name: 'Fixed sums', line: 'Clues with only one way',
+    short: 'The two smallest and the two largest totals of every length are fixed.', quiz: 'fixed', pages: [
+    { rows: ['12'], notes: { a1: 12, b1: 12 }, show: { lit: 'a1>' },
+      text: '<p>With two cells, a 3 can only be 1 + 2. You do not know yet which one comes first, but you know the digits. Write both into both cells, small. That is what <b>notes</b> are for.</p><p>A clue with only one way is called a <b>fixed sum</b>.</p>' },
+    { rows: ['124'], notes: { a1: 124, b1: 124, c1: 124 }, show: { lit: 'a1>' },
+      text: '<p>You can spot them without a table. The smallest total for three cells is 1 + 2 + 3 = 6. That is fixed.</p><p>So is the next one up, because only the last digit has room to grow: 7 is 1 + 2 + 4.</p>' },
+    { rows: ['986'], notes: { a1: 689, b1: 689, c1: 689 }, show: { lit: 'a1>' },
+      text: `<p>From the top it is the same. The largest total for three cells is 9 + 8 + 7 = 24. One less is 23, and that is 9 + 8 + 6.</p>${rule('The two smallest and the two largest totals are fixed, for every length.')}` },
+    { rows: ['1235'], do: { order: 'a1>' }, show: { lit: 'a1>' }, text: '<p>Your turn: 11 in four cells. The smallest total would be 1 + 2 + 3 + 4 = 10.</p><p>Which four digits are it? Here the order does not matter.</p>',
+      tip: 'It is one more than 1 + 2 + 3 + 4. Which of these digits can grow by one, without becoming the same as another one?', done: '1 + 2 + 3 + 5. Only the last digit had room to grow.' },
+    { rows: ['98764'], do: { order: 'a1>' }, show: { lit: 'a1>' }, text: '<p>And from the top: 34 in five cells. The largest total would be 9 + 8 + 7 + 6 + 5 = 35.</p>',
+      tip: 'One of the digits in 9 + 8 + 7 + 6 + 5 has to be one lower.', done: '9 + 8 + 7 + 6 + 4. Long runs look difficult, but close to the smallest or the largest total they are the easiest ones.' },
+  ] },
+  { id: 'cross', part: 0, name: 'Crossings', line: 'One cell, two clues',
+    short: 'Where two clues cross, only a digit that suits both can be.', drill: 'cross', pages: [
+    { rows: ['13', '2#'], notes: { a1: 1, b1: 13, a2: 12 }, show: { lit: 'a1> a1v', gold: 'a1', good: { a1: 1 } },
+      text: `<p>Every cell is in two runs, and its digit has to suit both.</p><p>The ${A(4)} is 1 + 3. The ${D(3)} is 1 + 2. Where they cross, only the <b>1</b> suits both.</p>` },
+    { rows: ['97', '8#'], do: { fill: 'a1 b1 a2' }, show: { lit: 'a1> a1v', gold: 'a1' }, text: `<p>Your turn. What are the digits of the ${A(16)}, and of the ${D(17)}? Fill in the golden cell first. Then the others follow.</p>`,
+      tip: '16 is 7 + 9, and 17 is 8 + 9.', done: 'Only the 9 suits both. Then the others get what is left: 7 and 8.' },
+    { rows: ['968', '8##'], notes: { a1: 89, b1: 689, c1: 689, a2: 89 }, show: { lit: 'a1> a1v', gold: 'a1' },
+      text: `<p>Not every crossing gives you a digit. The ${A(23)} is 6 + 8 + 9, the ${D(17)} is 8 + 9. So this cell can be 8 or 9.</p><p>Write both down and go on somewhere else. Another crossing may decide it later.</p>` },
+    { rows: ['79##', '582#', '#638', '##79'], do: { solve: true }, text: '<p>Now a whole puzzle. Look for places where two fixed sums cross, and fill in those first. When a run has one empty cell left, it gets the rest.</p>',
+      done: 'Three crossings, and the rest was adding up. That is how most easy puzzles work.' },
+  ] },
+  { id: 'left', part: 0, name: 'What is left', line: 'Clues become shorter',
+    short: 'After every digit, read its two clues again: how much is left, for how many cells?', drill: 'left', pages: [
+    { rows: ['968'], given: 'a1', notes: { b1: 68, c1: 68 }, show: { lit: 'a1>' },
+      text: '<p>Every digit that you fill in changes its two clues. This 23 has its 9 already. So <b>14 is left for two cells</b>, and the 9 is used up.</p><p>14 is 5 + 9 or 6 + 8. There is no second 9, so it is 6 + 8.</p>' },
+    { rows: ['9812'], given: 'a1 b1', notes: { c1: 12, d1: 12 }, show: { lit: 'a1>' },
+      text: `<p>A 20 in four cells tells you nothing at first. But with a 9 and an 8 in it, only 3 is left for two cells. That is a fixed sum.</p>${rule('Read a clue as what is left of it: how much, for how many cells, and which digits are used.')}` },
+    { rows: ['9813', '##2#'], given: 'a1 b1', do: { fill: 'c1 d1 c2' }, show: { lit: 'a1> c1v', gold: 'c1' }, text: `<p>Your turn. How much is left of the ${A(21)}, and for how many cells? Then look at the ${D(3)}.</p>`,
+      tip: '21 − 9 − 8 = 4 is left for two cells.', done: '4 is left for two cells, so 1 + 3. The 3 down is 1 + 2. Only the 1 suits both.' },
+    { rows: ['95##', '892#', '#642', '##13'], do: { solve: true }, text: '<p>A whole puzzle. After every digit, look at both of its clues again: what is left of them now?</p>',
+      done: 'You have everything that easy puzzles ask for.' },
+  ] },
+
+  // ---------------------------------------------------------------- from easy to medium
+  { id: 'slack', part: 1, name: 'Slack', line: 'Read clues without a table',
+    short: 'Highest digit = cells&nbsp;+&nbsp;slack. Certain are 1 up to cells&nbsp;−&nbsp;slack. Near the top it is the same, upside down.', quiz: 'slack', drill: 'slack', pages: [
+    { picture: 'stairs',
+      text: '<p>Do medium puzzles feel like a wall? There is a reason. What you know so far fills an easy puzzle to the last cell. In a medium one from this game it fills <b>5 cells of 100</b>, and then nothing moves any more.</p><p>It is not that you are slow. You need a few new strategies. Here is how far each of the next lessons takes you.</p>' },
+    { ...EIGHT, show: { lit: 'a1>', ghost: { a1: 1, b1: 2, c1: 3 } },
+      text: '<p>An 8 in three cells is no fixed sum: it can be 1 + 2 + 5 or 1 + 3 + 4. Do you have to try that out? No. Only ask how far it is from the smallest total.</p><p>That is 1 + 2 + 3 = 6. So the 8 has <b>2 to spare</b>. Call this its <b>slack</b>.</p>' },
+    { ...EIGHT, notes: { a1: 123456789, b1: 123456789, c1: 123456789 }, show: { lit: 'a1>', strike: { a1: 6789, b1: 6789, c1: 6789 } },
+      text: `<p>Now give all of the slack to one digit: 3 + 2 = 5. More is not possible. So no cell of this 8 can be more than 5.</p>${rule('Highest digit = cells&nbsp;+&nbsp;slack')}` },
+    { rows: ['127'], do: { answer: 7 }, show: { lit: 'a1>' }, text: '<p>Your turn: 10 in three cells. What is the highest digit that fits? Press it.</p>',
+      tip: 'The smallest total for three cells is 6. So how much slack does a 10 have?', done: 'The slack is 10 − 6 = 4, and 3 + 4 = <b>7</b>. Check it: 1 + 2 + 7 = 10.' },
+    { rows: ['489'], notes: { a1: 123456789, b1: 123456789, c1: 123456789 }, show: { lit: 'a1>', strike: { a1: 123, b1: 123, c1: 123 } },
+      text: '<p>Near the top it works the same, upside down. The largest total for three cells is 9 + 8 + 7 = 24. This 21 is 3 below it, so its slack is 3.</p><p>Take all of it from one digit: 7 − 3 = 4. So nothing below 4 fits into this 21.</p>' },
+    { rows: ['298'], do: { answer: 2, lowest: true }, show: { lit: 'a1>' }, text: '<p>Your turn: 19 in three cells. What is the lowest digit that fits?</p>',
+      tip: 'How far is it from 9 + 8 + 7 = 24? Take that away from the 7.', done: '24 − 19 = 5, and 7 − 5 = <b>2</b>. Check it: 2 + 8 + 9 = 19.' },
+    { ...EIGHT, notes: { a1: 12345, b1: 12345, c1: 12345 }, show: { lit: 'a1>', good: { a1: 1, b1: 1, c1: 1 } },
+      text: `<p>Slack also tells you what <b>must</b> be there. Can this 8 do without a 1? Then it is at least 2 + 3 + 4 = 9, and that is too much. So one of its cells is a 1, for certain.</p>${rule('Certain are the digits from 1 up to cells&nbsp;−&nbsp;slack')}<p>Here that is 3 − 2 = 1. In a 7 it would be 1 and 2.</p>` },
+    { rows: ['9873'], do: { answer: 9, certain: true }, show: { lit: 'a1>' }, text: '<p>Near the top you count down from the 9. This is a 27 in four cells, and the largest total is 30. Which digit is certain?</p>',
+      tip: 'Its slack is 3, and 4 − 3 = 1. So one digit is certain, counted from the top.', done: 'The <b>9</b>. Without it you get 8 + 7 + 6 + 5 = 26 at most, and that is not enough.' },
+    { rows: ['512', '9##'], do: { fill: 'a1 a2' }, show: { lit: 'a1> a1v', gold: 'a1' }, text: `<p>Now use it. There is no fixed sum here. But the ${A(8)} allows nothing above 5. And the ${D(14)} in two cells? The largest total would be 17.</p><p>Fill in the golden cell, then the one below.</p>`,
+      tip: 'The slack of the 14 is 17 − 14 = 3. So its lowest digit is 8 − 3.', done: 'The 14 has a slack of 3, so nothing below 5. Only the <b>5</b> suits both. No table, no list.' },
+    { picture: 'clues',
+      text: '<p>When is it worth a look? When <b>cells&nbsp;+&nbsp;slack is less than 9</b>. These are the clues that tell you something before a single digit is filled in. Do not learn them, just get a feeling for how they sit close to the ends.</p><p>Everything in between allows every digit. Pass over those, and come back when something is filled in.</p>' },
+    { rows: ['84##', '123#', '#142', '##16'], do: { solve: true }, text: '<p>A whole puzzle. When no two fixed sums cross, look for a small slack.</p>',
+      done: 'Slack did it. You will use this in every medium puzzle.' },
+  ] },
+  { id: 'partner', part: 1, name: 'Partners', line: 'When two cells are left',
+    short: 'Two cells left: a digit without its partner has to go.', drill: 'partner', pages: [
+    { rows: ['29'], notes: { a1: 245, b1: 689 }, show: { lit: 'a1>', strike: { a1: 4, b1: 8 } },
+      text: '<p>Two cells are left in a run? Then every digit has exactly one partner. In an 11, the 2 needs a 9, the 4 needs a 7, and the 5 needs a 6.</p><p>Now look at the notes. There is no 7 on the right, so the <b>4</b> can go. The <b>8</b> would need a 3 on the left, and there is none.</p>' },
+    { rows: ['49'], notes: { a1: 4678, b1: 5689 }, do: { cross: { a1: 6, b1: 8 } }, show: { lit: 'a1>' }, text: '<p>Your turn: 13 in two cells. Which notes have no partner on the other side? Click them to cross them out.</p>',
+      tip: 'Go through them one by one: 4 needs 9, 6 needs 7, 7 needs 6, 8 needs 5.', done: 'The 6 needs a 7 on the right, and the 8 on the right needs a 5. Both are not there.' },
+    { rows: ['73'], notes: { a1: 357, b1: 357 }, show: { lit: 'a1>', strike: { a1: 5, b1: 5 } },
+      text: '<p>No digit can be its own partner. With two cells, there is never a 5 in a 10, never a 4 in an 8 and never a 7 in a 14.</p><p>That one is easy to miss.</p>' },
+    { rows: ['9364'], given: 'a1 b1', notes: { c1: 4568, d1: 245 }, do: { cross: { c1: 45, d1: 5 } }, show: { lit: 'a1>' }, text: '<p>Long runs become short ones. This 22 has a 9 and a 3 already. How much is left for the last two cells?</p><p>Cross out what has no partner.</p>',
+      tip: '22 − 9 − 3 = 10. So 4 needs 6, 5 needs 5, 6 needs 4, and 8 needs 2.', done: '10 is left. So the 5s can go, and the 4 has no 6 to go with it.' },
+    { rows: ['##71', '#492', '125#', '59##'], do: { solve: true }, text: '<p>A whole puzzle. Crossings alone do not get you to the end here. Press <b>Write notes</b>, and look at the runs with two empty cells.</p>',
+      done: 'When you cross out a note, look at the other run of that cell next. That is how one step leads to the next.' },
+  ] },
+  { id: 'area', part: 1, name: 'Area sums', line: 'Add up a whole corner',
+    short: 'Across clues against down clues of the same cells: the difference is what sticks out.', drill: 'area', pages: [
+    { ...CORNER,
+      text: '<p>No fixed sum here, hardly any slack, and not a single digit. And still you can calculate the golden cell.</p><p>Look at the four clues that light up. The two across and the two down cover the <b>same cells</b>. Only the golden one is counted by the across clues alone.</p>' },
+    { ...CORNER, do: { fill: 'c2' }, text: `<p>Add up the two ${A('across')} clues. Add up the two ${D('down')} clues.</p><p>How much more is it across? Fill that into the golden cell.</p>`,
+      tip: 'Across: 13 + 17. Down: 12 + 12.', done: `${A('Across: 13 + 17 = 30')}<br>${D('Down: 12 + 12 = 24')}<br>The only difference is the golden cell, so it is 30 − 24 = <b>6</b>.` },
+    { rows: ['68#', '39#', '#47'], do: { fill: 'b3' }, show: { lit: 'a1> a2> a1v b1v', area: 'a1 b1 a2 b2', gold: 'b3' }, text: '<p>Once more. This time the golden cell sticks out at the bottom, so it is the down clues that count one cell more.</p>',
+      tip: 'Across: 14 + 12. Down: 9 + 21.', done: `${D('Down: 9 + 21 = 30')}<br>${A('Across: 14 + 12 = 26')}<br>So the golden cell is 30 − 26 = <b>4</b>.` },
+    { rows: ['529#', '387#', '##14'], given: 'c1', do: { fill: 'c2' }, show: { lit: 'a1> a2> a1v b1v', area: 'a1 b1 a2 b2', gold: 'c2' }, text: '<p>Two cells stick out here. But one is filled in already, and those do not count any more. Take <b>what is left</b> of the clue: 16 − 9 = 7.</p><p>So what is the golden cell?</p>',
+      tip: 'Across: 7 + 18. Down: 8 + 10.', done: `${A('Across: 7 + 18 = 25')}<br>${D('Down: 8 + 10 = 18')}<br>That makes <b>7</b>. Every digit that comes in cuts a puzzle into smaller areas, so look again later.` },
+    { rows: ['13#68#', '32#16#', '#182##', '##531#', '#97#21', '#89#49'], show: { lit: 'a1> a2> a1v b1v', area: 'a1 b1 a2 b2', gold: 'b3' },
+      text: '<p>How do you find an area? Begin with a run in a corner. Take the runs that cross it, then the runs that cross those, and count the cells that <b>stick out</b>.</p><p>Only one? Calculate it. More? Take in one more run, or try another corner. Stop when it gets bigger than about six clues.</p><p>In this game, one medium puzzle in four has such an area before anything is filled in.</p>' },
+    { rows: ['98###', '697##', '##468', '###21'], do: { solve: true }, text: '<p>A whole puzzle. Its two halves hang together by a single cell. Which one is it, and what does the area say about it?</p>',
+      tip: 'Take the four clues at the top left. Only one cell sticks out.', done: 'One calculation, and the puzzle fell into two easy halves.' },
+  ] },
+  { id: 'certain', part: 1, name: 'Certain digits', line: 'Where do they have to go?',
+    short: 'Which digits must be in this run? And where can they go?', drill: 'certain', pages: [
+    { rows: ['3126'], notes: { a1: 234, b1: 125, c1: 235, d1: 456 }, show: { lit: 'a1>', gold: 'b1', good: { b1: 1 } },
+      text: '<p>The slack tells you which digits are certain. This 12 in four cells has a slack of 2, so there is a 1 and a 2 in it.</p><p>Now turn the question round. Not: what goes here? But: <b>where can the 1 go?</b> Only one cell still has it in its notes. So that is its place.</p>' },
+    { rows: ['4798'], notes: { a1: 456, b1: 578, c1: 679, d1: 458 }, do: { fill: 'c1' }, show: { lit: 'a1>' }, text: '<p>Your turn: 28 in four cells, and the largest total is 30. Which digits are certain? One of them has only one place left. Fill it in.</p>',
+      tip: 'The slack is 2, so two digits are certain, counted from the top: 9 and 8.', done: 'The 9 and the 8 are certain, and only this cell can have the <b>9</b>.' },
+    { rows: ['1425'], notes: { a1: 125, b1: 3456, c1: 123, d1: 3456 }, show: { lit: 'a1>', gold: 'a1 c1', good: { a1: 12, c1: 12 }, strike: { a1: 5, c1: 3 } },
+      text: '<p>Two certain digits can also reserve two cells. The 1 and the 2 have to be in this 12, and only the golden cells can have them.</p><p>So these two cells are taken, and everything else in them can go.</p>' },
+    { rows: ['4879'], notes: { a1: 4567, b1: 689, c1: 4567, d1: 789 }, do: { cross: { b1: 6, d1: 7 } }, show: { lit: 'a1>' }, text: '<p>Your turn. Which two digits are certain in this 28, and which cells can have them? Cross out what else is in those cells.</p>',
+      tip: 'The 8 and the 9 are certain. Only two cells have them in their notes.', done: 'The 8 and the 9 need these two cells for themselves.' },
+    { rows: ['867##', '413##', '##859', '##917'], do: { solve: true }, text: '<p>A whole puzzle. When you are stuck, take a clue with little slack and ask where its certain digits can go.</p>',
+      done: 'This question works in every run, also in the middle of a puzzle: what is certain, and where can it go?' },
+  ] },
+  { id: 'pair', part: 1, name: 'Pairs', line: 'Two digits are used up',
+    short: 'Two cells with the same two notes use up both digits, and their part of the sum.', drill: 'pair', pages: [
+    { ...PAIR, show: { lit: 'a1>', gold: 'a1 b1', good: { a1: 12, b1: 12 }, strike: { c1: 1, d1: 2 } },
+      text: '<p>Two cells in this run have the same two notes: 1 and 2. One of them gets the 1, the other one gets the 2, whichever way round.</p><p>So the 1 and the 2 are used up, and no other cell in this run can have them.</p>' },
+    { ...PAIR, show: { lit: 'a1>', gold: 'a1 b1', good: { a1: 12, b1: 12 }, strike: { c1: 15, d1: 2 } },
+      text: '<p>They use up a part of the sum as well: 1 + 2 = 3. So the other two cells have to make 20 − 3 = 17, and that is 8 + 9. The 5 can go too.</p><p>This second half is easy to forget. Always ask: how much is left for the others?</p>' },
+    { rows: ['3547'], notes: { a1: 34, b1: 3578, c1: 34, d1: 4579 }, do: { cross: { b1: 38, d1: 49 } }, show: { lit: 'a1>' }, text: '<p>Your turn. Find the pair in this 19. What does it use up, and how much is left for the other two cells?</p>',
+      tip: 'The pair is 3 and 4. That is 7 of the 19, so 12 is left for the other two cells.', done: '12 without a 3 and a 4 can only be 5 + 7.' },
+    { rows: ['12379'], notes: { a1: 12, b1: 23, c1: 13, d1: 179, e1: 2789 }, show: { lit: 'a1>', gold: 'a1 b1 c1', good: { a1: 12, b1: 23, c1: 13 }, strike: { d1: 1, e1: 28 } },
+      text: '<p>Three cells can do the same with three digits. They do not even need all three of them each: these use up the 1, the 2 and the 3.</p><p>That is 6 of the 22, so 16 is left for the last two: 7 + 9.</p>' },
+    { rows: ['31###', '8975#', '#7269', '###97'], do: { solve: true }, text: '<p>A whole puzzle. Look for two cells with the same two notes.</p>',
+      done: 'With this you know every strategy that the medium puzzles of this game ask for.' },
+  ] },
+  { id: 'list', part: 1, name: 'The list', line: 'When nothing else works',
+    short: 'Write down all ways, strike out the impossible ones, and look at what the others share.', drill: 'list', pages: [
+    { ...ELEVEN, list: 'why', show: { lit: 'a1>' },
+      text: '<p>Sometimes none of this helps. Then take one run and write down all ways to make it. This 11 has five.</p><p>Go through them with your notes: is there a place for every digit?</p>', after: '<p>Only 2 + 3 + 6 is left. So the 7s can go, and the run is solved.</p>' },
+    { ...ELEVEN, list: true, show: { lit: 'a1>' },
+      text: '<p>To forget none, write them in order. Begin with 1 and 2: the last one is 8. Then 1 and 3, 1 and 4. Then begin with the 2.</p><p>Stop when the digits do not go up any more: 2 and 5 would need a 4.</p>' },
+    { rows: ['974'], notes: { a1: 69, b1: 37, c1: 48 }, do: { ways: 'a1>', cross: { a1: 6 } }, show: { lit: 'a1>' }, text: '<p>Your turn: 20 in three cells. Click the ways that are impossible.</p>',
+      then: '<p>Two are left. Which digit is in none of them? Cross it out in the notes.</p>', tip: 'Is there a cell for the 5?', tip2: 'Compare 3 + 8 + 9 and 4 + 7 + 9 with the notes of the first cell.',
+      done: 'A digit that is in none of them can go. And one that is in <b>all</b> of them is certain, like the 9 here. Look for both.' },
+    { rows: ['397'], notes: { a1: 36, b1: 59, c1: 47 }, do: { ways: 'a1>', cross: { b1: 5 } }, show: { lit: 'a1>' }, text: '<p>Once more: 19 in three cells. Which ways are impossible?</p>',
+      then: '<p>And which note can go?</p>', tip: 'There is no 2 and no 8 in the notes.', tip2: 'The 5 is in none of the ways that are left.', done: 'Both that are left have a 9, and only the cell in the middle can have it.' },
+    { picture: 'worth',
+      text: '<p>A list takes time, so choose well. Runs with only <b>one way</b> left look tempting, but they are used up: there was something new in 1 of 10.</p><p>With more ways it was about half of them, no matter how many. So take one with <b>few ways</b>, because its list is short.</p>' },
+    { rows: ['496##', '275##', '##986', '##812'], do: { solve: true }, text: '<p>A whole puzzle. One of its runs needs a list. Click a clue to see all ways to make it.</p>',
+      done: 'That was a tough one.' },
+  ] },
+  { id: 'look', part: 1, name: 'Where to look', line: 'How not to get stuck',
+    short: 'Look first at what has just changed. Then go down the list, the quick things first.', pages: [
+    { picture: 'near',
+      text: '<p>Knowing the strategies is one half. The other half is finding the place where one of them works.</p><p>So the solver of this game counted, in 1,800 puzzles. <b>In 9 of 10 cases the next step was in a run that had just changed.</b></p>' },
+    { picture: 'routine',
+      text: '<p>So do not jump around. Follow the change: a new digit, or a note that you crossed out, changes two runs. Look at both.</p><p>Only when nothing follows from there, go down this list. The quick things come first, the ones that take time last.</p>' },
+    { rows: ['##89#', '#4367', '85#89', '9847#', '#63##'], do: { solve: true, trail: true }, text: '<p>Try it. After every digit, its two runs light up. Is there something new in them? Then you never have to search the whole board.</p>',
+      done: 'That is the whole art: a few strategies, and always looking where something has just changed.' },
+  ] },
+
+  // ---------------------------------------------------------------- hard ones
+  { id: 'seat', part: 2, name: 'Will the rest work?', line: 'Test a digit inside one run',
+    short: 'Put the digit in. Can the other cells still make the rest?', drill: 'seat', pages: [
+    { rows: ['154'], notes: { a1: 17, b1: 125, c1: 47 }, list: 'why', show: { lit: 'a1>', gold: 'a1', strike: { a1: 7 } },
+      text: '<p>Here even the list does not help: every note is in one of the two ways that are left. So test a digit. Put the 7 into the golden cell.</p><p>Then 3 is left for the other two, and that is 1 + 2. But the last cell can only be 4 or 7. So the <b>7</b> cannot be here.</p>' },
+    { rows: ['578'], notes: { a1: 457, b1: 79, c1: 89 }, do: { cross: { a1: 7, b1: 9 } }, show: { lit: 'a1>' }, text: '<p>Your turn: 20 in three cells. For every note, ask: can the other two cells still make the rest?</p><p>Two notes can go. Begin with a cell that has only two.</p>',
+      tip: 'Put the 9 into the second cell. Then 11 is left for the first and the last one.', done: 'With the 9 in the middle, the others would have to make 11: 4 + 7, 5 + 6 or 7 + 4. The last cell has none of those.' },
+    { rows: ['216##', '139##', '##796', '##432'], do: { solve: true }, text: '<p>A whole puzzle. It is small, but every run has to be looked at closely.</p>',
+      done: 'Well done. This is what the hard puzzles in this game are made of.' },
+  ] },
+  { id: 'areas', part: 2, name: 'Bigger areas', line: 'When two cells stick out',
+    short: 'Two cells that stick out have a known sum, or a known difference. In one run, they cut it in two.', drill: 'areas', pages: [
+    { rows: ['529#', '387#', '##16', '##29'], show: { lit: 'a1> a2> a1v b1v', area: 'a1 b1 a2 b2', gold: 'c1 c2' },
+      text: `<p>Two cells stick out here. ${A('Across: 16 + 18 = 34')}, ${D('down: 8 + 10 = 18')}. So the two golden cells make 16 together.</p><p>And they are in the same run, the ${D(19)}. In four cells, a 19 tells you nothing. But now it is <b>cut in two</b>: 16 for the golden cells and 3 for the other two. Both are fixed sums.</p>` },
+    { rows: ['68##', '25##', '3189', '##74'], do: { answer: 4, together: true }, show: { lit: 'a1> a2> a1v b1v', area: 'a1 b1 a2 b2', gold: 'a3 b3' }, text: '<p>Your turn. How much do the two golden cells make together?</p>',
+      tip: 'Down: 11 + 14. Across: 14 + 7.', done: '25 − 21 = <b>4</b>, so they are 1 and 3. And the other two cells of the 21 have to make 17, so 8 and 9. That run is nearly solved.' },
+    { rows: ['46#', '859', '#37'], notes: { c2: 123456789, b3: 123456789 }, show: { lit: 'a1> a2> a1v b1v', area: 'a1 b1 a2 b2', gold: 'c2 b3', strike: { c2: 123456, b3: 456789 } },
+      text: `<p>Here one cell sticks out on each side. ${A('Across: 10 + 22 = 32')}, ${D('down: 12 + 14 = 26')}. So the cell that the across clues count is <b>6 more</b> than the one that the down clues count.</p><p>There are only three such pairs: 7 and 1, 8 and 2, 9 and 3.</p>` },
+    { rows: ['689##', '547##', '##625', '##819'], do: { solve: true }, text: '<p>A whole puzzle. It is made of two halves that hang together by one long run. Can you cut it in two?</p>',
+      done: 'When a long clue tells you nothing, look whether an area cuts it into two short ones.' },
+  ] },
+  { id: 'whatif', part: 2, name: 'What if?', line: 'The last resort',
+    short: 'Follow one of two notes in your head. If something breaks, it was the other one.', drill: 'whatif', pages: [
+    { rows: ['##79#', '##586', '54137', '973##', '#12##'], given: 'c1 d1', notes: { c2: 25, d2: 68, e2: 689, a3: 568, b3: 12345, c3: 1235, d3: 35, e3: 457, a4: 689, b4: 6789, c4: 235, b5: 12, c5: 12 }, step: 'whatif',
+      text: '<p>When everything else fails, take a cell with two notes and follow one of them in your head.</p><div class="story">{story}</div><p>That is no guessing: nothing is written down before it is proven.</p>' },
+    { picture: 'never',
+      text: '<p>Use this last. A computer scientist, Helmut Simonis, tested 313 published Kakuros, most of them from the Japanese publisher Nikoli. All but 3 could be solved by looking at <b>one run at a time</b>.</p><p>So when you are stuck, there is nearly always a simpler step that you have not seen yet. The puzzles in this game never need a “What if?” at all.</p>' },
+  ] },
+];
